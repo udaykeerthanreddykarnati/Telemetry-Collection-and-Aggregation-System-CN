@@ -1,253 +1,150 @@
-# Telemetry Collection and Aggregation System
+#Telemetry Collection and Aggregation System
 
-## 1. Introduction
+## Overview
 
-This project implements a distributed telemetry system where multiple clients continuously send system metrics such as CPU and memory usage to a central server. The server processes this data in real time and evaluates network performance metrics including latency, throughput, and packet loss.
-
-The system is designed to handle high-rate data ingestion, support multiple clients, and simulate real-world unreliable network conditions.
+A distributed telemetry system where multiple clients continuously send system data (CPU, memory) to a central server using UDP. The system ensures both performance and security by combining fast data transmission with encryption and secure authentication.
 
 ---
 
-## 2. System Architecture
+## Architecture
 
-The system is divided into two logical layers:
+The system is divided into two layers:
 
-### Data Plane (UDP)
+* **UDP (Data Plane)** → telemetry data transmission
+* **TCP + TLS (Control Plane)** → secure client authentication
+* **Fernet Encryption** → secure UDP payloads
 
-* Responsible for telemetry data transmission
-* Connectionless and fast
-* Suitable for high-frequency data streaming
-
-### Control Plane (TCP + TLS)
-
-* Responsible for secure authentication
-* Reliable and encrypted communication
-
-```
-Client → UDP → Server (Telemetry Data)
+```id="n3x7j1"
+Client → Encrypt → UDP → Server → Decrypt
 Client → TCP + TLS → Server (Authentication)
 ```
 
 ---
 
-## 3. System Workflow
+## Features
 
-1. Client starts and initializes connection
-2. Client connects to server using TCP + TLS
-3. Server authenticates the client
-4. Client begins sending telemetry data via UDP
-5. Server receives packets continuously
-6. Server processes, aggregates, and computes metrics
-7. Server displays real-time statistics
+### Core Functionality
 
----
+* Multiple concurrent clients
+* Continuous telemetry streaming
+* Real-time server monitoring
 
-## 4. Key Features
+### Data Processing
 
-### 4.1 Multi-Client Support
+* Sequence tracking
+* Packet loss detection
+* Latency calculation
+* Throughput measurement
+* Aggregation of CPU and memory
 
-* Multiple clients can run simultaneously
-* Each client is identified by a unique ID
+### Security
 
----
+* TLS-based client authentication
+* Symmetric encryption (Fernet) for UDP data
+* Prevents unauthorized access and data tampering
 
-### 4.2 High-Rate Packet Ingestion
+### Performance & Scalability
 
-* Clients send telemetry data continuously
-* Server processes incoming packets without blocking
+* High-rate packet ingestion
+* Load testing using multiple clients
+* Real-time performance metrics
 
----
+### Failure Handling
 
-### 4.3 Sequence Tracking
-
-Each packet contains a sequence number:
-
-```
-seq
-```
-
-Server tracks sequence progression for each client.
+* Simulated packet loss
+* Invalid packet handling
+* TLS failure handling
+* Idle client detection
 
 ---
 
-### 4.4 Packet Loss Detection
+## Technologies Used
 
-If sequence numbers are not continuous:
-
-```
-expected_seq != received_seq
-```
-
-The difference is counted as lost packets.
-
----
-
-### 4.5 Latency Measurement
-
-Each packet contains a timestamp:
-
-```
-ts
-```
-
-Latency is computed as:
-
-```
-latency = server_receive_time - client_timestamp
-```
+* Python
+* UDP sockets (`SOCK_DGRAM`)
+* TCP sockets (`SOCK_STREAM`)
+* SSL/TLS (`ssl`)
+* Fernet encryption (`cryptography`)
+* Multithreading
+* psutil
 
 ---
 
-### 4.6 Throughput Calculation
+## Project Structure
 
-Throughput is calculated as:
-
-```
-total_data_received / time
-```
-
-Displayed in KB/s.
-
----
-
-### 4.7 Aggregation
-
-Server computes:
-
-* Average CPU usage
-* Average memory usage
-
----
-
-### 4.8 Real Telemetry Data
-
-* CPU → collected using `psutil.cpu_percent()`
-* Memory → collected using `psutil.virtual_memory()`
-* Temperature → simulated
-
----
-
-### 4.9 Security (TLS)
-
-* TLS used for client authentication
-* Certificate-based encryption (`server.crt`, `server.key`)
-* Prevents unauthorized access
-
----
-
-### 4.10 Load Testing
-
-* Implemented using `load_testing.py`
-* Simulates multiple clients
-* Evaluates system scalability
-
----
-
-### 4.11 Failure Handling
-
-The system handles:
-
-* Packet loss (simulated and detected)
-* Invalid or corrupted packets
-* TLS handshake failures
-* Idle/inactive clients
-
----
-
-## 5. Technologies Used
-
-| Technology  | Purpose                |
-| ----------- | ---------------------- |
-| Python      | Core implementation    |
-| UDP sockets | Telemetry transmission |
-| TCP sockets | Authentication         |
-| SSL/TLS     | Secure communication   |
-| threading   | Concurrency            |
-| psutil      | System metrics         |
-
----
-
-## 6. Project Structure
-
-```
+```id="y8r4s2"
 telemetry_project/
-├── server.py           # Server implementation
-├── client.py           # Telemetry client
-├── load_testing.py     # Load generator
-├── server.crt          # TLS certificate
-├── server.key          # TLS private key
+├── server2.py           # Secure server (decrypts UDP data)
+├── client2.py           # Secure client (encrypts UDP data)
+├── load_testing2.py     # Load testing tool
+├── server.crt           # TLS certificate
+├── server.key           # TLS private key
 └── README.md
 ```
 
 ---
 
-## 7. Setup Instructions
+## Setup
 
-### Install dependency
+### Install dependencies
 
+```id="eq6m9c"
+pip3 install psutil cryptography --break-system-packages
 ```
-pip3 install psutil --break-system-packages
-```
+
+---
 
 ### Generate SSL certificate
 
-```
+```id="rw3t5m"
 openssl req -x509 -newkey rsa:2048 -keyout server.key -out server.crt -days 365 -nodes
 ```
 
 ---
 
-## 8. Running the System
+## How It Works
+
+1. Client authenticates with server using TLS (TCP)
+2. Client generates telemetry data
+3. Data is encrypted using Fernet
+4. Encrypted data is sent via UDP
+5. Server receives and decrypts data
+6. Server processes and displays metrics
+
+---
+
+## Running the System
 
 ### Start Server
 
-```
-python3 server.py
-```
-
----
-
-### Run Clients (Same Machine)
-
-```
-python3 client.py --server 127.0.0.1 --id client1
-python3 client.py --server 127.0.0.1 --id client2
+```id="q3r2fd"
+python3 server2.py
 ```
 
 ---
 
-### Run Across Multiple Devices
+### Run Client
 
-1. Connect all devices to the same network
-2. Find server IP:
-
-```
-ipconfig getifaddr en0
-```
-
-3. Run client:
-
-```
-python3 client.py --server <SERVER_IP> --id client1
+```id="x4j6lp"
+python3 client2.py --server <SERVER_IP> --id client1
 ```
 
 ---
 
-### Load Testing
+### Run Multiple Clients
 
-```
-python3 load_testing.py --server <SERVER_IP> --clients 5
+```id="r8h2bn"
+python3 load_testing2.py --server <SERVER_IP> --clients 5
 ```
 
 ---
 
-## 9. Metrics Displayed
+## Metrics Displayed
 
-Server outputs:
+The server outputs:
 
 * Packets received
-* Packets lost
-* Packet loss percentage
+* Packet loss (%)
 * Latency (avg, min, max)
 * Throughput (KB/s)
 * Aggregated CPU and memory
@@ -255,67 +152,52 @@ Server outputs:
 
 ---
 
-## 10. Performance Evaluation
-
-### Test Setup
-
-* 1 server
-* 2–5 clients
-* Same network
-
----
+## Performance Evaluation
 
 ### Results
 
-| Clients | Packets | Loss (%) | Latency (ms) | Throughput |
-| ------- | ------- | -------- | ------------ | ---------- |
-| 2       | ~2000+  | 10–13%   | 0.18–0.22    | ~10 KB/s   |
-| 5       | ~5000+  | 12–18%   | 0.20–0.35    | ~9–11 KB/s |
-
----
+| Clients | Packet Loss | Latency       | Throughput |
+| ------- | ----------- | ------------- | ---------- |
+| 2       | ~10–13%     | ~0.18–0.22 ms | ~10 KB/s   |
+| 5       | ~12–18%     | ~0.20–0.35 ms | ~9–11 KB/s |
 
 ### Observations
 
-* Latency remains low (<1 ms)
-* Throughput is stable per client
-* Packet loss increases slightly under load
+* Latency remains low and stable
+* Throughput scales with number of clients
+* Packet loss occurs due to UDP and simulation
 * System handles multiple clients efficiently
 
 ---
 
-## 11. Design Decisions
+## Design Decisions
 
-* UDP chosen for fast, low-latency data transmission
+* UDP used for fast telemetry streaming
 * TCP + TLS used for secure authentication
-* Sequence numbers used for packet loss detection
+* Fernet used to encrypt UDP data
+* Sequence numbers used for loss detection
 * Timestamps used for latency calculation
-* Multithreading used for concurrent processing
+* Multithreading used for concurrency
 
 ---
 
-## 12. Limitations
+## Limitations
 
 * UDP does not guarantee delivery
-* No retransmission mechanism
+* Encryption adds slight overhead
 * Temperature values are simulated
-* Performance depends on network conditions
 
 ---
 
-## 13. Demo Steps
+## Demo Flow
 
 1. Start server
 2. Start multiple clients
 3. Run load testing
-4. Observe:
-
-   * increasing packets
-   * latency values
-   * packet loss
-   * multiple clients
+4. Observe real-time metrics and performance
 
 ---
 
-## 14. Conclusion
+## Conclusion
 
-This system demonstrates a scalable telemetry pipeline capable of real-time data collection, secure communication, and performance evaluation. It balances speed (UDP) and security (TLS), making it suitable for real-time monitoring applications.
+This system demonstrates a secure and scalable telemetry pipeline with real-time monitoring. It combines high-performance UDP communication with encryption and TLS-based authentication, ensuring both speed and data security.
